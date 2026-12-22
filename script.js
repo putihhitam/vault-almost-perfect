@@ -26,7 +26,7 @@ const DEFAULT_ACCOUNTS = {
   mikhaela_w: { name: 'Mikhaela Wijanarko', password: '', caste: 'regulars', className: 'XI-B', points: 320 },
   darius_a: { name: 'Darius Albrecht', password: '', caste: 'elite', className: 'XII-A', points: 540 },
   shania_p: { name: 'Shania Permata', password: '', caste: 'blacklist', className: 'XII-C', points: 90 },
-  neoma_cn: { name: 'Neoma Claudy Naratama', password: '', caste: 'royals', className: 'XII-A', points: 720 },
+  neoma_cn: { name: 'Neoma Claudy', password: '', caste: 'royals', className: 'XII-A', points: 720 },
   alessa_j: { name: 'Alessa Jovanka', password: '', caste: 'populars', className: 'XI-A', points: 410 },
   ghanendra_w: { name: 'Ghanendra Wiratama', password: '', caste: 'royals', className: 'XII-A', points: 660 },
   calestine_m: { name: 'Calestine Moreau', password: '', caste: 'elite', className: 'XII-B', points: 515 },
