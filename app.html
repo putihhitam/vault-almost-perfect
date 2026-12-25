@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VAULT — Meteor High School</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+
+  <div class="mobile-container">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <span class="mini-v">V</span>
+        <span>VAULT</span>
+        <span id="rolePill" class="role-pill">USER</span>
+      </div>
+      <div id="userHeaderActions" class="header-actions">
+        <button class="icon-btn" onclick="switchTab('list')" title="Member List">
+          <i data-lucide="users"></i>
+        </button>
+        <button class="icon-btn" onclick="switchTab('notifications')" title="Notifications">
+          <i data-lucide="bell"></i>
+        </button>
+        <button class="icon-btn" onclick="switchTab('profile')" title="Profile">
+          <i data-lucide="user-round"></i>
+        </button>
+        <button class="icon-btn" onclick="switchTab('settings')" title="Settings">
+          <i data-lucide="settings"></i>
+        </button>
+      </div>
+      <div id="adminHeaderActions" class="header-actions hidden">
+        <button class="icon-btn" onclick="logoutVault()" title="Logout">
+          <i data-lucide="log-out"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="app-body">
+
+      <!-- ================= USER VIEWS ================= -->
+      <section id="tab-home" class="tab-view">
+        <div class="section-header">
+          <h2 class="page-title">Home</h2>
+          <span class="mono-tag">TEXT ONLY FEED</span>
+        </div>
+        <div id="feedList" class="feed-list"></div>
+      </section>
+
+      <section id="tab-explore" class="tab-view">
+        <div class="section-header">
+          <h2 class="page-title">Explore</h2>
+          <span class="mono-tag">METEOR RADAR</span>
+        </div>
+        <div class="search-box">
+          <i data-lucide="search"></i>
+          <input type="text" id="exploreSearch" placeholder="Search posts, @username, or #hashtag" oninput="renderExplore()">
+        </div>
+        <div class="explore-block">
+          <div class="block-label">Trending Topics</div>
+          <div id="trendingList" class="trending-list"></div>
+        </div>
+        <div class="explore-block">
+          <div class="block-label">Hashtags</div>
+          <div id="hashtagChips" class="chip-row"></div>
+        </div>
+        <div class="explore-block">
+          <div class="block-label">Matching & Popular Posts</div>
+          <div id="exploreResults" class="feed-list"></div>
+        </div>
+      </section>
+
+      <section id="tab-create" class="tab-view">
+        <div class="section-header">
+          <h2 class="page-title">Create Post</h2>
+          <span class="mono-tag">NO MEDIA</span>
+        </div>
+        <form class="create-form" onsubmit="handleCreatePost(event)">
+          <div class="composer-card">
+            <div class="composer-meta">
+              <span id="composerUser">@user</span>
+              <span id="composerBadge" class="badge badge-regulars">Regulars</span>
+            </div>
+            <textarea id="postContent" maxlength="280" rows="6" placeholder="Write a public post, complaint, rumor, or thought..." oninput="updateCharCounter()" required></textarea>
+            <div class="field-group" style="margin-top: 12px;">
+              <label for="postHashtags">HASHTAGS (OPTIONAL)</label>
+              <input type="text" id="postHashtags" placeholder="#meteor, #confession, #cabinetB">
+            </div>
+            <div class="composer-footer">
+              <span id="charCounter" class="mono-tag">0 / 280</span>
+              <button type="submit" class="btn-gold-sm">Publish</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section id="tab-missions" class="tab-view">
+        <div class="section-header">
+          <h2 class="page-title">Missions</h2>
+          <span class="mono-tag" id="missionsBalanceTag">350 PTS</span>
+        </div>
+        <div class="subtab-row">
+          <button class="subtab-btn active" data-filter="active" onclick="setMissionFilter('active')">Active</button>
+          <button class="subtab-btn" data-filter="pending" onclick="setMissionFilter('pending')">Pending</button>
+          <button class="subtab-btn" data-filter="completed" onclick="setMissionFilter('completed')">Completed</button>
+          <button class="subtab-btn" data-filter="failed" onclick="setMissionFilter('failed')">Failed</button>
+        </div>
+        <div id="missionsList" class="card-stack"></div>
+      </section>
+
+      <section id="tab-marketplace" class="tab-view">
+        <div class="section-header">
+          <h2 class="page-title">Marketplace</h2>
+          <span class="mono-tag">REDEEM POINTS</span>
+        </div>
+        <div class="points-banner">
+          <div>
+            <div class="mono-tag">CURRENT BALANCE</div>
+            <div class="points-value"><span id="marketPoints">350</span> PTS</div>
+          </div>
+          <i data-lucide="coins" class="points-icon"></i>
+        </div>
+        <div class="block-label" style="margin-top: 16px;">Available Items</div>
+        <div id="marketList" class="card-stack"></div>
+        <div class="block-label" style="margin-top: 20px;">Redemption History</div>
+        <div id="historyList" class="card-stack"></div>
+      </section>
+
+      <!-- ================= LIST (TANPA FOTO PROFIL) ================= -->
+      <section id="tab-list" class="tab-view">
+        <div class="section-header">
+          <h2 class="page-title">List</h2>
+          <span class="mono-tag" id="listCountTag">38 MEMBERS</span>
+        </div>
+
+        <div class="search-box">
+          <i data-lucide="search"></i>
+          <input
+            type="text"
+            id="listSearch"
+            placeholder="Search name, @username, class, or caste"
+            oninput="renderMemberList()"
+          >
+        </div>
+
+        <div class="chip-row" style="margin-bottom: 12px;">
+          <span class="tag-pill active-chip" onclick="setListFilter('all', this)">All</span>
+          <span class="tag-pill" onclick="setListFilter('royals', this)">Royals</span>
+          <span class="tag-pill" onclick="setListFilter('elite', this)">Elite</span>
+          <span class="tag-pill" onclick="setListFilter('populars', this)">Populars</span>
+          <span class="tag-pill" onclick="setListFilter('regulars', this)">Regulars</span>
+          <span class="tag-pill" onclick="setListFilter('blacklist', this)">Blacklist</span>
+        </div>
+
+        <div id="memberList" class="card-stack"></div>
+      </section>
+
+      <section id="tab-notifications" class="tab-view">
+        <div class="section-header">
+          <h2 class="page-title">Notifications</h2>
+          <button class="btn-mini-ghost" onclick="clearNotifications()">Clear</button>
+        </div>
+        <div id="notificationsList" class="card-stack"></div>
+      </section>
+
+      <section id="tab-profile" class="tab-view">
+        <div class="section-header">
+          <h2 class="page-title">Profile</h2>
+          <button class="btn-mini-ghost" onclick="switchTab('settings')">Edit Account</button>
+        </div>
+        <div class="profile-hero">
+          <div class="profile-avatar-frame">
+            <img src="profile.jpg" alt="Profile Avatar" class="profile-avatar-img">
+          </div>
+          <div class="profile-identity">
+            <div class="profile-name-row">
+              <span id="profileName" class="profile-name">Student</span>
+              <span id="profileBadge" class="badge badge-regulars">Regulars</span>
+            </div>
+            <div id="profileHandle" class="post-handle">@user</div>
+            <div id="profileClass" class="mono-tag" style="margin-top:4px;">Meteor Student</div>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><div id="statPoints" class="stat-val">0</div><div class="mono-tag">POINTS</div></div>
+          <div class="stat-box"><div id="statMissions" class="stat-val">0</div><div class="mono-tag">MISSIONS</div></div>
+          <div class="stat-box"><div id="statPosts" class="stat-val">0</div><div class="mono-tag">POSTS</div></div>
+        </div>
+
+        <div class="block-label" style="margin-top: 16px;">Private Confession (Admin Only)</div>
+        <form class="settings-card" onsubmit="handleSubmitConfession(event)">
+          <div class="field-group">
+            <label for="confessionInput">SEND SECRET TO VAULT OPERATOR</label>
+            <textarea id="confessionInput" rows="3" maxlength="400" class="settings-input" placeholder="Write a secret or confession. Only Admin can read this..." required></textarea>
+          </div>
+          <button type="submit" class="btn-gold-sm" style="margin-top: 10px; width: 100%;">Send Private Confession</button>
+        </form>
+        <div id="myConfessionsList" class="card-stack"></div>
+
+        <div class="block-label" style="margin-top: 16px;">Your Posts</div>
+        <div id="profilePostsList" class="feed-list"></div>
+      </section>
+
+      <section id="tab-settings" class="tab-view">
+        <div class="section-header">
+          <h2 class="page-title">Settings</h2>
+          <span class="mono-tag">LOCAL ACCOUNT</span>
+        </div>
+        <form class="settings-card" onsubmit="saveAccountSettings(event)">
+          <div class="block-label">Account Credentials</div>
+          <div class="field-group">
+            <label for="settingUsername">USERNAME</label>
+            <input type="text" id="settingUsername" class="settings-input" required>
+          </div>
+          <div class="field-group" style="margin-top: 10px;">
+            <label for="settingPassword">NEW PASSWORD</label>
+            <input type="password" id="settingPassword" class="settings-input" placeholder="Leave blank to keep current">
+          </div>
+          <button type="submit" class="btn-gold-sm" style="margin-top: 12px; width: 100%;">Save Account</button>
+        </form>
+        <div class="settings-card">
+          <div class="block-label">Preferences</div>
+          <label class="toggle-row"><span>Push Notifications</span><input type="checkbox" id="toggleNotif" onchange="savePreferences()"></label>
+          <label class="toggle-row"><span>Private Profile Mode</span><input type="checkbox" id="togglePrivacy" onchange="savePreferences()"></label>
+        </div>
+        <div class="settings-card">
+          <div class="block-label">Session</div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-outline" style="flex:1; justify-content:center;" onclick="logoutVault()">Logout</button>
+            <button type="button" class="btn-danger-outline" style="flex:1;" onclick="resetDemoData()">Reset Demo</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN PANEL ================= -->
+      <section id="tab-admin" class="tab-view">
+        <div class="admin-profile-card">
+          <div class="mono-tag">OPERATOR PROFILE</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-top:4px;">
+            <div>
+              <div class="profile-name">VAULT Operator</div>
+              <div class="post-handle">@vault_admin • System Control</div>
+            </div>
+            <span class="badge badge-royals">Admin</span>
+          </div>
+        </div>
+
+        <div class="block-label">Broadcast to All Users</div>
+        <form class="settings-card" onsubmit="adminBroadcastPost(event)">
+          <div class="field-group">
+            <label for="adminBroadcastText">ANNOUNCEMENT / BROADCAST</label>
+            <textarea id="adminBroadcastText" rows="3" maxlength="280" class="settings-input" placeholder="Write a message that appears on every user's Home feed..." required></textarea>
+          </div>
+          <div class="field-group" style="margin-top: 10px;">
+            <label for="adminBroadcastTags">HASHTAGS (OPTIONAL)</label>
+            <input type="text" id="adminBroadcastTags" class="settings-input" placeholder="#vault, #notice, #meteor">
+          </div>
+          <button type="submit" class="btn-gold-sm" style="margin-top: 10px; width: 100%;">Publish Broadcast</button>
+        </form>
+
+        <div class="block-label" style="margin-top: 18px;">Private Confessions (Admin Only)</div>
+        <div id="adminConfessionsList" class="card-stack"></div>
+
+        <div class="block-label" style="margin-top: 18px;">Pending Mission Proofs</div>
+        <div id="adminPendingList" class="card-stack"></div>
+
+        <div class="block-label" style="margin-top: 18px;">Assign New Mission to Profile</div>
+        <form class="settings-card" onsubmit="adminCreateMission(event)">
+          <div class="field-group">
+            <label for="adminTargetUser">TARGET PROFILE</label>
+            <select id="adminTargetUser" class="settings-input"></select>
+          </div>
+          <div class="field-group" style="margin-top: 10px;">
+            <label for="adminMissionTitle">MISSION TITLE</label>
+            <input type="text" id="adminMissionTitle" class="settings-input" placeholder="e.g. Roof Access Log" required>
+          </div>
+          <div class="field-group" style="margin-top: 10px;">
+            <label for="adminMissionDesc">DESCRIPTION</label>
+            <input type="text" id="adminMissionDesc" class="settings-input" placeholder="Instruction for the student..." required>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+            <div class="field-group">
+              <label for="adminMissionDeadline">DEADLINE</label>
+              <input type="text" id="adminMissionDeadline" class="settings-input" value="Tonight, 22:00" required>
+            </div>
+            <div class="field-group">
+              <label for="adminMissionReward">REWARD (PTS)</label>
+              <input type="number" id="adminMissionReward" class="settings-input" value="200" min="10" required>
+            </div>
+          </div>
+          <button type="submit" class="btn-gold-sm" style="margin-top:12px; width:100%;">Assign Mission</button>
+        </form>
+
+        <div class="block-label" style="margin-top: 18px;">Profiles & Points</div>
+        <div id="adminUsersList" class="card-stack"></div>
+
+        <div class="block-label" style="margin-top: 18px;">Public Feed Posts</div>
+        <div id="adminPostsList" class="feed-list"></div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation (User Mode) -->
+    <nav id="userBottomNav" class="bottom-nav">
+      <button class="nav-btn active" data-tab="home" onclick="switchTab('home')" title="Home"><i data-lucide="house"></i></button>
+      <button class="nav-btn" data-tab="explore" onclick="switchTab('explore')" title="Explore"><i data-lucide="search"></i></button>
+      <button class="nav-btn" data-tab="create" onclick="switchTab('create')" title="Create Post"><i data-lucide="plus-square"></i></button>
+      <button class="nav-btn" data-tab="missions" onclick="switchTab('missions')" title="Missions"><i data-lucide="target"></i></button>
+      <button class="nav-btn" data-tab="marketplace" onclick="switchTab('marketplace')" title="Marketplace"><i data-lucide="shopping-bag"></i></button>
+    </nav>
+
+    <!-- Modal Bukti Misi -->
+    <div id="proofModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <div class="mono-tag">MISSION PROOF</div>
+            <h3 id="proofMissionTitle" class="card-title">Mission</h3>
+          </div>
+          <button class="icon-btn" onclick="closeProofModal()"><i data-lucide="x"></i></button>
+        </div>
+        <div class="proof-type-row">
+          <button type="button" id="modePhotoBtn" class="subtab-btn active" onclick="setProofMode('photo')">Photo</button>
+          <button type="button" id="modeVideoBtn" class="subtab-btn" onclick="setProofMode('video')">Video</button>
+        </div>
+        <label class="upload-dropzone" for="proofFileInput">
+          <i data-lucide="upload"></i>
+          <span id="uploadLabelText">Select photo proof (image file)</span>
+          <input type="file" id="proofFileInput" accept="image/*" hidden onchange="handleProofFileChange(event)">
+        </label>
+        <div id="proofPreviewBox" class="proof-preview hidden">
+          <img id="proofPreviewImg" alt="Proof preview">
+          <button type="button" id="fakePlayBtn" class="fake-play-btn hidden" onclick="toggleFakePlay()">
+            <i data-lucide="play"></i><span id="fakePlayLabel">Play</span>
+          </button>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" onclick="closeProofModal()">Cancel</button>
+          <button type="button" id="submitProofBtn" class="btn-gold-sm" onclick="submitMissionProof()" disabled>Send for Verification</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js?v=4"></script>
+</body>
+</html>

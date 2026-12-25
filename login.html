@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VAULT — Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script defer src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body class="login-body">
+
+  <div class="mobile-container login-shell">
+    <div class="login-brand">
+      <div class="login-avatar-wrap">
+        <img src="cewek.png" alt="VAULT Emblem" class="login-avatar-img">
+      </div>
+      <h1 class="brand-title">VAULT</h1>
+      <p class="brand-sub">Meteor High School • Private Network</p>
+    </div>
+
+    <div class="role-switch">
+      <button type="button" id="roleUserBtn" class="role-btn active" onclick="setLoginRole('user')">User</button>
+      <button type="button" id="roleAdminBtn" class="role-btn" onclick="setLoginRole('admin')">Admin</button>
+    </div>
+
+    <form class="login-form" onsubmit="handleVaultLogin(event)">
+      <div class="field-group">
+        <label for="loginUsername">USERNAME</label>
+        <input type="text" id="loginUsername" placeholder="Enter username" autocomplete="username" required>
+      </div>
+
+      <div class="field-group">
+        <label for="loginPassword">PASSWORD</label>
+        <input type="password" id="loginPassword" placeholder="Enter password" autocomplete="current-password" required>
+      </div>
+
+      <div id="loginError" class="error-box hidden">
+        <i data-lucide="shield-alert"></i>
+        <span id="loginErrorText">Invalid credentials.</span>
+      </div>
+
+      <button type="submit" class="btn-gold">Enter VAULT</button>
+
+      <p id="loginHint" class="login-hint">
+        User mode: new usernames auto-create a local student profile.
+      </p>
+    </form>
+  </div>
+
+  <script>
+    const STORAGE_KEY_ACCOUNTS = 'vault_accounts_v4';
+    const ADMIN_CREDS = { username: 'admin_ph', password: '112223' };
+    let currentRole = 'user';
+
+    function safeIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', safeIcons);
+
+    function setLoginRole(role) {
+      currentRole = role;
+      document.getElementById('roleUserBtn').classList.toggle('active', role === 'user');
+      document.getElementById('roleAdminBtn').classList.toggle('active', role === 'admin');
+      document.getElementById('loginError').classList.add('hidden');
+      document.getElementById('loginHint').innerText =
+        role === 'admin'
+          ? 'Admin mode: requires operator credentials (default: admin_ph / 112223).'
+          : 'User mode: new usernames auto-create a local student profile.';
+    }
+
+    function handleVaultLogin(event) {
+      event.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value.trim();
+      const errorBox = document.getElementById('loginError');
+      const errorText = document.getElementById('loginErrorText');
+
+      if (!username || !password) {
+        errorText.innerText = 'Username and password are required.';
+        errorBox.classList.remove('hidden');
+        safeIcons();
+        return;
+      }
+
+      if (currentRole === 'admin') {
+        if (username !== ADMIN_CREDS.username || password !== ADMIN_CREDS.password) {
+          errorText.innerText = 'Admin access denied. Check operator credentials.';
+          errorBox.classList.remove('hidden');
+          safeIcons();
+          return;
+        }
+        localStorage.setItem('vault_logged_in', 'true');
+        localStorage.setItem('vault_role', 'admin');
+        localStorage.setItem('vault_user', ADMIN_CREDS.username);
+        window.location.href = 'app.html';
+        return;
+      }
+
+      let accounts = {};
+      try {
+        accounts = JSON.parse(localStorage.getItem(STORAGE_KEY_ACCOUNTS) || '{}');
+      } catch {
+        accounts = {};
+      }
+
+      if (accounts[username] && accounts[username].password && accounts[username].password !== password) {
+        errorText.innerText = 'Incorrect password for @' + username + '.';
+        errorBox.classList.remove('hidden');
+        safeIcons();
+        return;
+      }
+
+      if (!accounts[username]) {
+  accounts[username] = {
+    name: username.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    password,
+    caste: 'regulars',
+    points: 350
+  };
+} else if (!accounts[username].password) {
+  accounts[username].password = password;
+}
+
+      localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(accounts));
+      localStorage.setItem('vault_logged_in', 'true');
+      localStorage.setItem('vault_role', 'user');
+      localStorage.setItem('vault_user', username);
+      errorBox.classList.add('hidden');
+      window.location.href = 'app.html';
+    }
+  </script>
+</body>
+</html>
